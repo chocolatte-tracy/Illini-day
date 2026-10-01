@@ -268,6 +268,7 @@ async function handleState(request,env){
   const expectedVersion=body.expectedVersion===undefined||body.expectedVersion===null?null:Number(body.expectedVersion);
   if(expectedVersion!==null&&!Number.isInteger(expectedVersion))return privateJson({error:"Invalid schedule version."},400);
   const current=await env.DB.prepare("SELECT version FROM user_state WHERE user_id = ? LIMIT 1").bind(auth.account.id).first(),currentVersion=Number(current?.version)||0;
+  if(current&&expectedVersion===null)return privateJson({error:"Schedule version is required to update existing data.",conflict:true,version:currentVersion},409);
   if(expectedVersion!==null&&expectedVersion!==currentVersion)return privateJson({error:"Your schedule changed on another device.",conflict:true,version:currentVersion},409);
   const eventsJson=JSON.stringify(body.events),todosJson=JSON.stringify(body.todos),preferencesJson=JSON.stringify(body.preferences);
   if(eventsJson.length+todosJson.length+preferencesJson.length>1_900_000)return privateJson({error:"Schedule data is too large."},413);
@@ -365,7 +366,7 @@ function assetResponse(pathname) {
   return new Response(bytes, { headers: secureHeaders({ "content-type": asset.type, "cache-control": "no-cache, no-store, must-revalidate", "pragma": "no-cache", "expires": "0", "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://illini-day-planner.xdfvvb7ymf.chatgpt.site; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" }) });
 }
 
-function corsOrigin(request){const origin=request.headers.get("origin");if(origin===GITHUB_PAGES_ORIGIN)return origin;try{if(origin&&new URL(origin).protocol==="chrome-extension:")return origin}catch{}return null}
+function corsOrigin(request){const origin=request.headers.get("origin");if(origin===GITHUB_PAGES_ORIGIN)return origin;try{const protocol=origin?new URL(origin).protocol:"";if(protocol==="chrome-extension:"||protocol==="safari-web-extension:")return origin}catch{}return null}
 function withCors(response,request){const origin=corsOrigin(request);if(!origin)return response;const headers=new Headers(response.headers),vary=headers.get("vary");headers.set("access-control-allow-origin",origin);headers.set("access-control-allow-headers","authorization, content-type");headers.set("access-control-allow-methods","GET, PUT, POST, OPTIONS");headers.set("vary",vary?`${vary}, Origin`:"Origin");return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
 function corsPreflight(request){const origin=corsOrigin(request);return origin?new Response(null,{status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-headers":"authorization, content-type","access-control-allow-methods":"GET, PUT, POST, OPTIONS","access-control-max-age":"86400","vary":"Origin"}}):new Response(null,{status:403})}
 

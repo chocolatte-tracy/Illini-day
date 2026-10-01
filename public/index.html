@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#13294b">
-  <meta name="description" content="A local-first UIUC schedule, campus resource finder, and walking-time planner.">
+  <meta name="description" content="A local-first UIUC schedule, campus resource finder, walking-time planner, and standalone memo space.">
   <title>Illini Day — UIUC schedule & campus guide</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2313294b'/%3E%3Cpath d='M16 14h32v9H37v18h11v9H16v-9h11V23H16z' fill='%23ff5f05'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,650&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260920.1">
+  <link rel="stylesheet" href="styles.css?v=20260925.2">
   <style>.field-help{margin:-4px 0 8px;color:#657386;font-size:11px;line-height:1.45}.task-window{background:#f3f6f9;border-radius:10px;padding:11px;margin:10px 0}.task-window small,.task-window strong{display:block}.task-window small{color:#657386;font-size:9px;letter-spacing:.08em}.task-window strong{font-size:12px;margin-top:4px}.secondary.full{width:100%;margin-top:-7px;border:1px solid #cbd5e2;background:#fff;color:#13294b;border-radius:9px;padding:9px;font-weight:700}.option-box{border:1px solid #d8dfe8;border-radius:10px;padding:10px;margin:10px 0;background:#f8fafc}.weekday-picker{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.weekday-picker label{display:flex;align-items:center;gap:3px;background:#fff;border:1px solid #d8dfe8;border-radius:7px;padding:5px 7px;font-size:11px}.suggestion-row{border-top:1px solid #d8e8e2;padding:8px 0}.suggestion-row:first-of-type{border-top:0}.route-note{font-size:10px;color:#526575}.hidden{display:none!important}</style>
 </head>
 <body>
@@ -39,6 +39,7 @@
   </dialog>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Schedule controls">
+      <button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Collapse blue sidebar" title="Collapse blue sidebar">‹</button>
       <div class="brand"><span class="brand-mark">I</span><div><strong>Illini Day</strong><small>Campus, in context.</small></div></div>
       <button class="primary full" id="addEventBtn"><span>＋</span> Add event</button>
       <button class="secondary full" id="addWeeklyBtn"><span>↻</span> Add weekly event</button>
@@ -47,7 +48,7 @@
         <div class="mini-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
         <div class="mini-grid" id="miniGrid"></div>
       </section>
-      <section class="filters">
+      <section class="filters" id="calendarFilters">
         <div class="section-label">CALENDARS</div>
         <label><input type="checkbox" data-filter="Class" checked><i class="dot class"></i> Classes</label>
         <label><input type="checkbox" data-filter="Study" checked><i class="dot study"></i> Study</label>
@@ -64,7 +65,7 @@
     <main class="main">
       <header class="topbar">
         <div class="date-controls">
-          <button class="mobile-header-toggle" id="mobileHeaderToggle" type="button" aria-expanded="true" aria-controls="mobileHeaderContent" aria-label="Collapse calendar workspace header"><span aria-hidden="true">⌃</span><span class="mobile-toggle-label">Collapse</span></button>
+          <button class="mobile-header-toggle" id="mobileHeaderToggle" type="button" aria-expanded="true" aria-controls="mobileHeaderContent" aria-label="Hide calendar tools"><span aria-hidden="true">⌃</span><span class="mobile-toggle-label">Hide tools</span></button>
           <button class="ghost today-btn" id="todayBtn">Today</button>
           <div class="seg-nav"><button id="prevPeriod" aria-label="Previous period">‹</button><button id="nextPeriod" aria-label="Next period">›</button></div>
           <div><h1 id="rangeTitle">September 2026</h1><p id="daySummary"></p></div>
@@ -73,6 +74,7 @@
           <div class="account-chip" id="accountChip" hidden title="Signed-in account"><span class="account-avatar" id="accountAvatar">I</span><div><strong id="accountName">Account</strong><small id="syncStatus">Connecting…</small></div><a href="#" id="accountSignout" aria-label="Sign out" title="Sign out">↪</a></div>
           <button class="ghost auth-cta" id="guestSignInBtn" type="button" hidden>Sign in</button>
           <button class="ghost todo-toggle" id="todoToggle">✓ Tasks <span id="todoCount">0</span></button>
+          <button class="ghost memo-toggle" id="memoToggle">▤ Memos <span id="memoCount">0</span></button>
           <button class="ghost" id="resourceBtn">◎ Resources</button>
           <button class="ghost birthday-btn" id="birthdayBtn" aria-label="Birthday settings" title="Birthday settings">🎂</button>
           <button class="ghost" id="dataBtn">⇅ Data</button>
@@ -105,9 +107,18 @@
 
     <aside class="todo-panel" id="todoPanel" aria-label="Flexible tasks">
       <div class="assistant-head"><div><span class="todo-orb">✓</span><div><strong>Flexible tasks</strong><small>Plan them before they become urgent</small></div></div><button id="closeTodo" aria-label="Close tasks">×</button></div>
-      <div class="todo-summary"><div><strong id="todoOpenCount">0</strong><span>open</span></div><div><strong id="todoDueSoon">0</strong><span>due soon</span></div><button class="canvas-sync-btn" id="canvasSyncBtn">C Canvas</button><button class="primary" id="addTodoBtn">＋ Add</button></div>
+      <div class="todo-summary"><div><strong id="todoOpenCount">0</strong><span>open</span></div><div><strong id="todoDueSoon">0</strong><span>due soon</span></div><button class="canvas-sync-btn" id="canvasSyncBtn">C Canvas</button><button class="ghost hw-batch-btn" id="canvasHwBatchBtn" type="button" hidden>Fix HW</button><button class="primary" id="addTodoBtn">＋ Add</button></div>
       <div class="todo-list" id="todoList"></div>
       <div class="todo-foot">Tasks stay separate from the calendar until you approve a suggested work session.</div>
+    </aside>
+
+    <aside class="memo-panel" id="memoPanel" aria-label="Memos">
+      <div class="assistant-head"><div><span class="memo-orb">▤</span><div><strong>Memos</strong><small>Notes that do not need a schedule</small></div></div><button id="closeMemos" aria-label="Close memos">×</button></div>
+      <div class="memo-summary"><div><strong id="memoOpenCount">0</strong><span>saved</span></div><button class="primary" id="addMemoBtn" type="button">＋ Add memo</button></div>
+      <label class="memo-search"><span class="sr-only">Search memos</span><input id="memoSearch" type="search" placeholder="Search memos…" autocomplete="off"><span id="memoSearchCount" aria-live="polite"></span></label>
+      <div class="memo-list" id="memoList"></div>
+      <div class="memo-search-empty" id="memoSearchEmpty" hidden>No memos match that search.</div>
+      <div class="memo-foot">Memos are separate from Tasks and never create calendar events.</div>
     </aside>
   </div>
 
@@ -116,13 +127,17 @@
     <form id="eventForm" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW SCHEDULE ITEM</span><h2 id="eventDialogTitle">Add an event</h2></div><button type="button" class="x" data-close="eventDialog">×</button></div>
       <label class="field"><span>Event name</span><input name="title" required placeholder="e.g. CS 124 Office Hours"></label>
-      <div class="field-row"><label class="field"><span>Date</span><input type="date" name="date" required></label><label class="field"><span>Type</span><select name="type"><option>Class</option><option>Study</option><option>Campus</option><option>Food</option><option>Personal</option></select></label></div>
+      <div class="field-row"><label class="field"><span>Date</span><input type="date" name="date" required></label><label class="field"><span>Type</span><select name="type"><option>Class</option><option>Study</option><option>Campus</option><option>Food</option><option>Personal</option><option>Exam</option><option>Club</option><option>Custom</option></select></label></div>
+      <div class="field-row hidden" id="eventCustomTypeFields"><label class="field"><span>Custom event type</span><input name="customType" maxlength="40" placeholder="e.g. Volunteer"></label><label class="field"><span>Type color</span><input type="color" name="customColor" value="#6b7280"></label></div><div class="custom-type-actions hidden" id="eventCustomTypeActions"><button type="button" class="ghost" id="deleteEventCustomType">Delete saved custom type</button><small>Deleting removes it from the pickers; existing items keep their label and color.</small></div>
       <div class="field-row"><label class="field"><span>Starts</span><input type="time" name="start" required></label><label class="field"><span>Ends</span><input type="time" name="end" required></label></div>
       <label class="field"><span>Place</span><input name="place" required list="places" placeholder="Building or address"></label>
       <datalist id="places"><option>Anywhere</option><option>Illini Tower</option><option>Siebel Center for Computer Science</option><option>Lincoln Hall</option><option>Campus Instructional Facility</option><option>Main Library</option><option>Engineering Library</option><option>Grainger Engineering Library</option><option>Illini Union</option><option>ARC</option><option>Krannert Center</option><option>McKinley Health Center</option></datalist>
       <label class="field"><span>Quick Look note</span><textarea name="note" rows="3" placeholder="What should future-you know?"></textarea></label>
+      <label class="check-option"><input type="checkbox" name="saveMemo"><span>Also save this note as a memo</span></label>
+      <p class="field-help">Optional. The memo will be linked to this event.</p>
       <label class="field"><span>Details link <em>optional</em></span><input type="url" name="url" placeholder="https://…"></label>
       <div class="option-box hidden" id="repeatOptions"><strong>Repeat weekly</strong><div class="weekday-picker"><label><input type="checkbox" name="repeatDay" value="1">M</label><label><input type="checkbox" name="repeatDay" value="2">T</label><label><input type="checkbox" name="repeatDay" value="3">W</label><label><input type="checkbox" name="repeatDay" value="4">Th</label><label><input type="checkbox" name="repeatDay" value="5">F</label><label><input type="checkbox" name="repeatDay" value="6">Sa</label><label><input type="checkbox" name="repeatDay" value="0">Su</label></div><label class="field"><span>Repeat through</span><input type="date" name="repeatUntil"></label><p class="field-help">Each occurrence is saved locally and checked against your schedule.</p></div>
+      <div class="option-box hidden" id="seriesEditOptions"><strong>Edit weekly event</strong><label class="check-option"><input type="radio" name="seriesEditMode" value="single" checked> Only this occurrence</label><label class="check-option"><input type="radio" name="seriesEditMode" value="all"> All events in this weekly series</label><p class="field-help">Choose whether this change applies only to the selected date or every occurrence in the series.</p></div>
       <div class="walk-preview" id="walkPreview"><span>🚶</span><div><strong>Walking time will be checked</strong><p>Against the events before and after this one.</p></div></div>
       <div class="modal-actions"><button type="button" class="ghost" data-close="eventDialog">Cancel</button><button class="primary" type="submit">Check & add</button></div>
     </form>
@@ -159,14 +174,20 @@
     <form id="todoForm" method="dialog" novalidate>
       <div class="modal-head"><div><span class="eyebrow">FLEXIBLE TASK</span><h2 id="todoDialogTitle">Add a task</h2></div><button type="button" class="x" data-close="todoDialog">×</button></div>
       <label class="field"><span>Task, assignment, or project</span><input name="title" required placeholder="e.g. Finish MATH 241 problem set"></label>
-      <div class="field-row"><label class="field"><span>Type</span><select name="kind"><option>Assignment</option><option>Project</option><option>Exam prep</option><option>Errand</option><option>Personal</option></select></label><label class="field" id="singleDurationField"><span>Time needed <em>optional</em></span><input type="number" name="duration" min="1" max="720" step="1" placeholder="e.g. 31"><small>minutes</small></label></div>
+      <div class="field-row"><label class="field"><span>Type</span><select name="kind"><option>Assignment</option><option>Project</option><option>Exam</option><option>Club</option><option>Exam prep</option><option>Errand</option><option>Personal</option><option>Custom</option></select></label><label class="field" id="singleDurationField"><span>Time needed <em>optional</em></span><input type="number" name="duration" min="1" max="720" step="1" placeholder="e.g. 31"><small>minutes</small></label></div>
+      <div class="field-row hidden" id="todoCustomTypeFields"><label class="field"><span>Custom task type</span><input name="customType" maxlength="40" placeholder="e.g. Volunteer"></label><label class="field"><span>Type color</span><input type="color" name="customColor" value="#6b7280"></label></div><div class="custom-type-actions hidden" id="todoCustomTypeActions"><button type="button" class="ghost" id="deleteTodoCustomType">Delete saved custom type</button><small>Deleting removes it from the pickers; existing items keep their label and color.</small></div>
       <label class="field"><span>Where will you work?</span><input name="place" required list="places" value="Anywhere" placeholder="Anywhere or a specific building"></label>
-      <p class="field-help">Choose Anywhere to stay at the previous event's location. Leave time blank to keep this as a reminder only.</p>
+      <p class="field-help">Choose Anywhere to stay at the previous event's location. Use “No date or time” below for a simple reminder.</p>
+      <label class="field"><span>Time settings</span><select name="scheduleMode"><option value="window">Set a scheduling window</option><option value="none">No date or time — reminder only</option></select></label>
+      <div class="field-help" id="todoNoTimeHelp" hidden>Save this as a reminder without a scheduled time or calendar suggestion. A due date is optional; leave it blank for a completely undated reminder.<label class="field reminder-date-field" id="todoReminderDateField"><span>Optional due date</span><input type="date" name="reminderDate"><small>Shows the task on that date without requiring a time.</small></label></div>
+      <label class="check-option" id="recurringTaskToggle"><input type="checkbox" name="recurringTask"><span>Repeat this task weekly</span></label>
+      <div class="option-box hidden" id="taskRepeatOptions"><strong>Repeat on</strong><div class="weekday-picker"><label><input type="checkbox" name="recurringDay" value="1">M</label><label><input type="checkbox" name="recurringDay" value="2">T</label><label><input type="checkbox" name="recurringDay" value="3">W</label><label><input type="checkbox" name="recurringDay" value="4">Th</label><label><input type="checkbox" name="recurringDay" value="5">F</label><label><input type="checkbox" name="recurringDay" value="6">Sa</label><label><input type="checkbox" name="recurringDay" value="0">Su</label></div><label class="field"><span>Repeat through</span><input type="date" name="recurringUntil"></label><p class="field-help">Each occurrence gets its own due date and one fresh time suggestion. A due-today occurrence appears in Must finish today.</p></div>
       <label class="field"><span>How should this task be completed?</span><select name="completionMode"><option value="single">One session</option><option value="split">Split into multiple sessions</option></select></label>
       <div class="option-box hidden" id="splitOptions"><div class="field-row"><label class="field"><span>Number of sessions</span><input type="number" name="sessionCount" min="2" max="12" value="3"></label><label class="field"><span>Minutes per session</span><input type="number" name="sessionDuration" min="1" max="360" step="1" value="45"></label></div><p class="field-help">The planner keeps at least a 30-minute break between suggested sessions.</p></div>
-      <div class="field-row"><label class="field"><span>Earliest start</span><input type="datetime-local" name="availableFrom" required></label><label class="field"><span>Deadline</span><input type="datetime-local" name="deadline" required></label></div>
-      <p class="field-help">The planner will search only inside this window and never suggest a time in the past.</p>
+      <div id="todoScheduleFields"><div class="field-row"><label class="field"><span>Earliest start</span><input type="datetime-local" name="availableFrom" required></label><label class="field"><span>Deadline</span><input type="datetime-local" name="deadline" required></label></div><p class="field-help">The planner searches from 8:00 AM through 12:30 AM and never suggests a time in the past.</p></div>
       <label class="field"><span>Notes <em>optional</em></span><textarea name="note" rows="3" placeholder="Links, requirements, or what to do first"></textarea></label>
+      <label class="check-option"><input type="checkbox" name="saveMemo"><span>Also save this note as a memo</span></label>
+      <p class="field-help">Optional. The memo will be linked to this task.</p>
       <label class="field"><span>Details link <em>optional</em></span><input type="url" name="url" placeholder="https://…"></label>
       <div class="form-error" id="todoFormError" role="alert" hidden></div>
       <div class="modal-actions"><button type="button" class="ghost" data-close="todoDialog">Cancel</button><button class="primary" id="todoSubmit" type="submit">Save task</button></div>
@@ -175,6 +196,63 @@
 
   <dialog id="todoDetailsDialog" class="modal task-detail-modal">
     <div id="todoDetailsContent"></div>
+  </dialog>
+
+  <dialog id="weeklyTaskDialog" class="modal weekly-task-modal">
+    <div class="modal-head"><div><span class="eyebrow">WEEKLY TASKS</span><h2>Manage weekly tasks</h2></div><button type="button" class="x" data-close="weeklyTaskDialog">×</button></div>
+    <p class="field-help weekly-task-help">Select one or more weekly task series to remove every saved occurrence at once. Your calendar events linked to those occurrences will be removed too.</p>
+    <div id="weeklyTaskList" class="weekly-task-list"></div>
+    <div class="modal-actions"><button type="button" class="ghost" data-close="weeklyTaskDialog">Cancel</button><button type="button" class="danger-soft" id="deleteSelectedWeeklyTasks" disabled>Delete selected</button></div>
+  </dialog>
+
+  <dialog id="memoDialog" class="modal memo-modal">
+    <form id="memoForm" method="dialog" novalidate>
+      <div class="modal-head"><div><span class="eyebrow">PERSONAL NOTE</span><h2 id="memoDialogTitle">Add a memo</h2></div><button type="button" class="x" data-close="memoDialog">×</button></div>
+      <label class="field"><span>Memo title</span><input name="title" required placeholder="e.g. Ask professor about office hours"></label>
+      <label class="field"><span>Memo</span></label>
+      <div class="memo-editor" id="memoEditor">
+        <div class="memo-toolbar" role="toolbar" aria-label="Memo formatting">
+          <button type="button" class="ghost" data-memo-command="bold" aria-label="Bold"><strong>B</strong></button>
+          <button type="button" class="ghost" data-memo-command="italic" aria-label="Italic"><em>I</em></button>
+          <button type="button" class="ghost" data-memo-command="underline" aria-label="Underline"><u>U</u></button>
+          <select class="memo-toolbar-select" data-memo-command="fontName" aria-label="Font">
+            <option value="">Font</option>
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Verdana">Verdana</option>
+          </select>
+          <select class="memo-toolbar-select" data-memo-command="fontSize" aria-label="Font size">
+            <option value="">Size</option>
+            <option value="2">Small</option>
+            <option value="3">Normal</option>
+            <option value="4">Large</option>
+            <option value="5">Extra large</option>
+            <option value="6">Title</option>
+          </select>
+          <select class="memo-toolbar-select" data-memo-command="lineHeight" aria-label="Line spacing">
+            <option value="">Line spacing</option>
+            <option value="1">Single</option>
+            <option value="1.15">1.15</option>
+            <option value="1.5">1.5</option>
+            <option value="2">Double</option>
+          </select>
+          <span class="memo-toolbar-divider" aria-hidden="true"></span>
+          <button type="button" class="ghost" data-memo-command="insertUnorderedList" aria-label="Bulleted list">• List</button>
+          <button type="button" class="ghost" data-memo-command="insertOrderedList" aria-label="Numbered list">1. List</button>
+          <button type="button" class="ghost" data-memo-command="hiliteColor" data-memo-value="#fff176" aria-label="Highlight selected text">🖍 Highlight</button>
+          <button type="button" class="ghost" data-memo-command="formatPainter" aria-label="Format painter">🖌 Paint</button>
+        </div>
+        <div id="memoContentEditor" class="memo-content-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Write anything you want to remember…"></div>
+        <textarea name="content" id="memoContentField" hidden></textarea>
+      </div>
+      <label class="field"><span>Memo type <em>optional</em></span><select name="category"><option value="">No category</option><option value="exam">Exam notes</option><option value="fun-food">Fun / food</option><option value="thoughts">Personal thoughts</option><option value="remember">Things to remember</option><option value="course">Course reminder</option><option value="club">Club reminder</option></select></label>
+      <label class="field"><span>Related to <em>optional</em></span><select name="relatedRef" id="memoRelatedRef"><option value="">No related item</option></select></label>
+      <p class="field-help">Memos do not change your calendar or task schedule. You can link one to an existing task or event.</p>
+      <div class="form-error" id="memoFormError" role="alert" hidden></div>
+      <div class="modal-actions"><button type="button" class="ghost" data-close="memoDialog">Cancel</button><button class="primary" id="memoSubmit" type="submit">Save memo</button></div>
+    </form>
   </dialog>
 
   <dialog id="canvasDialog" class="modal canvas-modal">
@@ -245,10 +323,13 @@
     <p class="data-copy">Export a backup for this device, move your calendar to another browser, or import a standard .ics calendar file.</p>
     <div class="data-actions">
       <button class="data-action" id="exportJsonBtn" type="button"><strong>Export backup</strong><span>Illini Day JSON with events, tasks, and preferences.</span></button>
+      <button class="data-action" id="archiveDataBtn" type="button"><strong>Save local archive</strong><span>Keep a recoverable copy on this device and download it.</span></button>
       <button class="data-action" id="exportIcsBtn" type="button"><strong>Export calendar</strong><span>Download your schedule as a standard .ics file.</span></button>
       <button class="data-action" id="importDataBtn" type="button"><strong>Import data</strong><span>Restore JSON or bring in an .ics calendar.</span></button>
+      <button class="data-action" id="restoreRecoveryBtn" type="button" hidden><strong>Recover pre-sync copy</strong><span>Look for a local copy saved before account sync.</span></button>
       <input id="importDataFile" type="file" accept=".json,.ics,application/json,text/calendar" hidden>
     </div>
+    <p class="field-help" id="archiveStatus" aria-live="polite"></p>
     <div class="data-danger"><strong>Reset this device</strong><span>Remove local events, tasks, and preferences. Cloud data is not changed.</span><button class="danger-soft" id="clearLocalBtn" type="button">Clear local data</button></div>
   </dialog>
 
@@ -290,8 +371,8 @@
   </dialog>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="config.js?v=20260920.2"></script>
-  <script src="core.js?v=20260920.4"></script>
-  <script src="app.js?v=20260920.4"></script>
+  <script src="config.js?v=20260927.2"></script>
+  <script src="core.js?v=20260927.2"></script>
+  <script src="app.js?v=20260927.2"></script>
 </body>
 </html>

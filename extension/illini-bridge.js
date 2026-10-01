@@ -23,7 +23,14 @@
   if (!isWorker) return;
 
   async function activeCanvasTab() {
-    const tabs = await extensionApi.tabs.query({});
+    let tabs = [];
+    try { tabs = await extensionApi.tabs.query({ active: true, lastFocusedWindow: true }); } catch {}
+    const focusedCanvas = tabs.find(tab => {
+      try { const host = new URL(tab.url || '').hostname; return host === 'canvas.illinois.edu' || host.endsWith('.instructure.com'); }
+      catch { return false; }
+    });
+    if (focusedCanvas) return focusedCanvas;
+    tabs = await extensionApi.tabs.query({});
     const canvasTabs = tabs.filter(tab => {
       try { const host = new URL(tab.url || '').hostname; return host === 'canvas.illinois.edu' || host.endsWith('.instructure.com'); }
       catch { return false; }
