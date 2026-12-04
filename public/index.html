@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,650&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20260925.2">
   <style>.field-help{margin:-4px 0 8px;color:#657386;font-size:11px;line-height:1.45}.task-window{background:#f3f6f9;border-radius:10px;padding:11px;margin:10px 0}.task-window small,.task-window strong{display:block}.task-window small{color:#657386;font-size:9px;letter-spacing:.08em}.task-window strong{font-size:12px;margin-top:4px}.secondary.full{width:100%;margin-top:-7px;border:1px solid #cbd5e2;background:#fff;color:#13294b;border-radius:9px;padding:9px;font-weight:700}.option-box{border:1px solid #d8dfe8;border-radius:10px;padding:10px;margin:10px 0;background:#f8fafc}.weekday-picker{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.weekday-picker label{display:flex;align-items:center;gap:3px;background:#fff;border:1px solid #d8dfe8;border-radius:7px;padding:5px 7px;font-size:11px}.suggestion-row{border-top:1px solid #d8e8e2;padding:8px 0}.suggestion-row:first-of-type{border-top:0}.route-note{font-size:10px;color:#526575}.hidden{display:none!important}</style>
+  <link rel="stylesheet" href="couples.css?v=20261203.1">
 </head>
 <body>
   <section class="auth-gate" id="authGate" aria-labelledby="authTitle" hidden>
@@ -139,6 +140,7 @@
       <div class="option-box hidden" id="repeatOptions"><strong>Repeat weekly</strong><div class="weekday-picker"><label><input type="checkbox" name="repeatDay" value="1">M</label><label><input type="checkbox" name="repeatDay" value="2">T</label><label><input type="checkbox" name="repeatDay" value="3">W</label><label><input type="checkbox" name="repeatDay" value="4">Th</label><label><input type="checkbox" name="repeatDay" value="5">F</label><label><input type="checkbox" name="repeatDay" value="6">Sa</label><label><input type="checkbox" name="repeatDay" value="0">Su</label></div><label class="field"><span>Repeat through</span><input type="date" name="repeatUntil"></label><p class="field-help">Each occurrence is saved locally and checked against your schedule.</p></div>
       <div class="option-box hidden" id="seriesEditOptions"><strong>Edit weekly event</strong><label class="check-option"><input type="radio" name="seriesEditMode" value="single" checked> Only this occurrence</label><label class="check-option"><input type="radio" name="seriesEditMode" value="all"> All events in this weekly series</label><p class="field-help">Choose whether this change applies only to the selected date or every occurrence in the series.</p></div>
       <div class="walk-preview" id="walkPreview"><span>🚶</span><div><strong>Walking time will be checked</strong><p>Against the events before and after this one.</p></div></div>
+      <label class="check-option couple-private-choice"><input type="checkbox" name="sharingPrivate"><span>Keep this item private, even when its category is shared</span></label>
       <div class="modal-actions"><button type="button" class="ghost" data-close="eventDialog">Cancel</button><button class="primary" type="submit">Check & add</button></div>
     </form>
   </dialog>
@@ -190,6 +192,7 @@
       <p class="field-help">Optional. The memo will be linked to this task.</p>
       <label class="field"><span>Details link <em>optional</em></span><input type="url" name="url" placeholder="https://…"></label>
       <div class="form-error" id="todoFormError" role="alert" hidden></div>
+      <label class="check-option couple-private-choice"><input type="checkbox" name="sharingPrivate"><span>Keep this item private, even when its category is shared</span></label>
       <div class="modal-actions"><button type="button" class="ghost" data-close="todoDialog">Cancel</button><button class="primary" id="todoSubmit" type="submit">Save task</button></div>
     </form>
   </dialog>
@@ -373,6 +376,8 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="config.js?v=20260927.2"></script>
   <script src="core.js?v=20260927.2"></script>
-  <script src="app.js?v=20260927.2"></script>
+  <script src="couples.js?v=20261203.1"></script>
+  <script src="app.js?v=20261203.1"></script>
 </body>
 </html>
+

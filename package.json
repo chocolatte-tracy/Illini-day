@@ -4,6 +4,7 @@
   "scripts": {
     "build": "bash scripts/build.sh",
     "build:safari": "bash scripts/build-safari.sh",
-    "validate": "node scripts/validate-artifact.mjs"
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "node --check public/app.js && node --check public/couples.js && node test-core.js && node test-live.mjs && node tests/couples.mjs"
   }
 }
