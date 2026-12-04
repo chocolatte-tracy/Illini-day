@@ -370,6 +370,8 @@ function corsOrigin(request){const origin=request.headers.get("origin");if(origi
 function withCors(response,request){const origin=corsOrigin(request);if(!origin)return response;const headers=new Headers(response.headers),vary=headers.get("vary");headers.set("access-control-allow-origin",origin);headers.set("access-control-allow-headers","authorization, content-type");headers.set("access-control-allow-methods","GET, PUT, POST, OPTIONS");headers.set("vary",vary?`${vary}, Origin`:"Origin");return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
 function corsPreflight(request){const origin=corsOrigin(request);return origin?new Response(null,{status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-headers":"authorization, content-type","access-control-allow-methods":"GET, PUT, POST, OPTIONS","access-control-max-age":"86400","vary":"Origin"}}):new Response(null,{status:403})}
 
+/*__COUPLES_SERVER__*/
+
 export default {
   async fetch(request, env, ctx) {
     void ctx;
@@ -379,6 +381,10 @@ export default {
     if (request.method === "POST" && url.pathname === "/api/auth/exchange") response=await handleAuthExchange(request,env);
     else if (request.method === "POST" && url.pathname === "/api/auth/logout") response=await handleAuthLogout(request,env);
     else if (request.method === "GET" && url.pathname === "/api/account") response=await handleAccount(request,env);
+    else if (url.pathname === "/api/couple" || url.pathname.startsWith("/api/couple/")) {
+      try { response=await handleCouples(request,env); }
+      catch (error) { response=privateJson({error:/constraint|two members/i.test(String(error?.message))?"Calendar changed. Refresh and try again.":"Shared calendar is unavailable. Please try again.",},/constraint|two members/i.test(String(error?.message))?409:503); }
+    }
     else if ((request.method === "GET" || request.method === "PUT") && url.pathname === "/api/state") { try { response=await handleState(request,env); } catch (error) { response=privateJson({error:"Could not access your schedule right now.",detail:String(error?.message||error)},503); } }
     else if (request.method === "POST" && url.pathname === "/api/canvas/bridge/start") response=await handleCanvasBridgeStart(request,env);
     else if (request.method === "POST" && url.pathname === "/api/canvas/page-import") response=await handleCanvasPageImport(request,env);
@@ -391,3 +397,4 @@ export default {
     return url.pathname.startsWith("/api/")?withCors(response,request):response;
   },
 };
+

@@ -20,7 +20,8 @@ for (const name of await readdir(publicDir)) {
 }
 
 const template = await readFile(resolve(root, "worker/index.js"), "utf8");
-const output = template.replace("/*__ASSET_MAP__*/", JSON.stringify(assets));
+const couples = await readFile(resolve(root, "worker/couples.js"), "utf8");
+const output = template.replace("/*__COUPLES_SERVER__*/", () => couples).replace("/*__ASSET_MAP__*/", () => JSON.stringify(assets));
 await writeFile(resolve(distDir, "server/index.js"), output);
 await writeFile(resolve(distDir, "server/package.json"), JSON.stringify({ type: "module" }, null, 2));
 // The GitHub Pages site is published directly from public/.  The generated
@@ -38,3 +39,4 @@ try {
 await writeFile(resolve(distDir, ".openai/hosting.json"), manifest);
 await cp(resolve(root, "drizzle"), resolve(distDir, ".openai/drizzle"), { recursive: true });
 console.log(`Built ${distDir}`);
+

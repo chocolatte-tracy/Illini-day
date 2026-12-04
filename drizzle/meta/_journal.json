@@ -8,6 +8,27 @@
       "when": 1789588800000,
       "tag": "0000_user_state",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1789588801000,
+      "tag": "0001_cross_origin_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1789588802000,
+      "tag": "0002_canvas_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1789588803000,
+      "tag": "0003_couples_calendar",
+      "breakpoints": true
     }
   ]
 }
